@@ -1,0 +1,330 @@
+
+<h2 class="sr-only">Interactive Wireshark filter combination builder — combine filters using AND, OR, NOT and parentheses with live preview and real-world examples</h2>
+<style>
+*{box-sizing:border-box}
+.wrap{padding:1rem 0}
+.section{margin-bottom:1.75rem}
+.sec-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-tertiary);padding-bottom:6px;margin-bottom:12px}
+.op-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.op-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px;flex:1;min-width:140px}
+.op-sym{font-family:var(--font-mono);font-size:18px;font-weight:500;color:var(--color-text-info);display:block;margin-bottom:2px}
+.op-name{font-size:12px;font-weight:500;color:var(--color-text-primary);display:block}
+.op-alt{font-size:11px;color:var(--color-text-tertiary);display:block;margin-top:1px}
+.op-desc{font-size:12px;color:var(--color-text-secondary);margin-top:6px;line-height:1.5}
+
+.builder-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.builder-row select{min-width:110px}
+.builder-row input{flex:1;min-width:120px}
+.add-btn{white-space:nowrap}
+.op-pill{font-size:12px;padding:3px 10px;border-radius:99px;border:0.5px solid var(--color-border-info);background:var(--color-background-info);color:var(--color-text-info);cursor:pointer}
+.op-pill:hover{opacity:0.8}
+.remove-btn{font-size:11px;color:var(--color-text-danger);cursor:pointer;padding:2px 6px;border:0.5px solid var(--color-border-danger);border-radius:4px;background:var(--color-background-danger)}
+
+.preview-box{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px;margin-bottom:10px}
+.preview-label{font-size:11px;color:var(--color-text-tertiary);margin-bottom:4px}
+.preview-code{font-family:var(--font-mono);font-size:13px;color:var(--color-text-primary);word-break:break-all;cursor:pointer;line-height:1.6}
+.preview-code:hover{color:var(--color-text-info)}
+.copy-hint{font-size:11px;color:var(--color-text-tertiary)}
+
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center;min-height:32px}
+.chip{display:flex;align-items:center;gap:4px;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:4px 8px;font-size:12px;font-family:var(--font-mono);color:var(--color-text-primary)}
+.chip.op-chip{background:var(--color-background-warning);border-color:var(--color-border-warning);color:var(--color-text-warning);font-family:var(--font-sans);font-weight:500;cursor:pointer}
+.chip.op-chip:hover{opacity:0.8}
+
+.combo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.combo-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px 14px;cursor:pointer;transition:border-color .15s}
+.combo-card:hover{border-color:var(--color-border-info)}
+.combo-tag{font-size:11px;padding:2px 8px;border-radius:99px;margin-bottom:8px;display:inline-block;font-weight:500}
+.tag-security{background:var(--color-background-danger);color:var(--color-text-danger)}
+.tag-perf{background:var(--color-background-warning);color:var(--color-text-warning)}
+.tag-debug{background:var(--color-background-info);color:var(--color-text-info)}
+.tag-network{background:var(--color-background-success);color:var(--color-text-success)}
+.combo-code{font-family:var(--font-mono);font-size:12px;color:var(--color-text-info);background:var(--color-background-info);padding:6px 10px;border-radius:5px;margin-bottom:6px;word-break:break-all;line-height:1.6}
+.combo-desc{font-size:12px;color:var(--color-text-secondary);line-height:1.5}
+.combo-why{font-size:11px;color:var(--color-text-tertiary);margin-top:4px}
+
+.paren-btns{display:flex;gap:6px;margin-bottom:10px}
+.bracket-btn{font-family:var(--font-mono);font-size:14px;font-weight:500}
+
+.tabs{display:flex;gap:0;margin-bottom:1rem;border-bottom:0.5px solid var(--color-border-tertiary)}
+.tab{font-size:13px;padding:6px 14px;cursor:pointer;color:var(--color-text-secondary);border-bottom:2px solid transparent;margin-bottom:-0.5px}
+.tab.active{color:var(--color-text-primary);border-bottom-color:var(--color-text-primary);font-weight:500}
+.tab-content{display:none}.tab-content.active{display:block}
+</style>
+
+<div class="wrap">
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('operators')">Operators</div>
+  <div class="tab" onclick="switchTab('builder')">Filter builder</div>
+  <div class="tab" onclick="switchTab('combos')">Real-world combos</div>
+  <div class="tab" onclick="switchTab('rules')">Rules & gotchas</div>
+</div>
+
+<div id="tab-operators" class="tab-content active">
+  <div class="section">
+    <div class="sec-title">Combination operators</div>
+    <div class="op-row">
+      <div class="op-card">
+        <span class="op-sym">&amp;&amp;</span>
+        <span class="op-name">AND</span>
+        <span class="op-alt">also: and</span>
+        <p class="op-desc">Both conditions must be true. Narrows results down. Most commonly used operator.</p>
+        <div style="margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--color-text-info);background:var(--color-background-info);padding:4px 8px;border-radius:4px">ip.addr==10.0.0.1 &amp;&amp; tcp</div>
+      </div>
+      <div class="op-card">
+        <span class="op-sym">||</span>
+        <span class="op-name">OR</span>
+        <span class="op-alt">also: or</span>
+        <p class="op-desc">Either condition can be true. Broadens results. Use to catch multiple protocols at once.</p>
+        <div style="margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--color-text-info);background:var(--color-background-info);padding:4px 8px;border-radius:4px">http || dns || tls</div>
+      </div>
+      <div class="op-card">
+        <span class="op-sym">!</span>
+        <span class="op-name">NOT</span>
+        <span class="op-alt">also: not</span>
+        <p class="op-desc">Inverts the condition. Excludes matching packets. Great for removing noise.</p>
+        <div style="margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--color-text-info);background:var(--color-background-info);padding:4px 8px;border-radius:4px">!arp &amp;&amp; !icmp</div>
+      </div>
+      <div class="op-card">
+        <span class="op-sym">( )</span>
+        <span class="op-name">Parentheses</span>
+        <span class="op-alt">grouping</span>
+        <p class="op-desc">Controls evaluation order. Without them AND binds tighter than OR, which causes subtle bugs.</p>
+        <div style="margin-top:8px;font-family:var(--font-mono);font-size:11px;color:var(--color-text-info);background:var(--color-background-info);padding:4px 8px;border-radius:4px">(http||dns) &amp;&amp; ip.src==x</div>
+      </div>
+    </div>
+
+    <div class="sec-title" style="margin-top:1.25rem">Comparison operators (used inside filters)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--color-text-info);margin-bottom:4px">== &nbsp;eq</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Equals — exact match</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--color-text-tertiary);margin-top:4px">tcp.port == 443</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--color-text-info);margin-bottom:4px">!= &nbsp;ne</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Not equals</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--color-text-tertiary);margin-top:4px">ip.ttl != 64</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--color-text-info);margin-bottom:4px">&gt; &nbsp;&lt; &nbsp;&gt;= &nbsp;&lt;=</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Numeric comparison</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--color-text-tertiary);margin-top:4px">frame.len &gt; 1400</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--color-text-info);margin-bottom:4px">contains</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Substring search</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--color-text-tertiary);margin-top:4px">http.host contains "api"</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--color-text-info);margin-bottom:4px">matches</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Regex match (PCRE)</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--color-text-tertiary);margin-top:4px">http.uri matches "\.php$"</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 12px">
+        <div style="font-family:var(--font-mono);font-size:13px;color:var(--color-text-info);margin-bottom:4px">in { }</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Match any in set</div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--color-text-tertiary);margin-top:4px">tcp.port in {80 443 8080}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-builder" class="tab-content">
+  <div class="section">
+    <div class="sec-title">Build a combined filter</div>
+    <div class="builder-row">
+      <select id="b-op" style="width:90px">
+        <option>&&</option>
+        <option>||</option>
+        <option>!</option>
+        <option>(</option>
+        <option>)</option>
+      </select>
+      <input type="text" id="b-filter" placeholder="e.g. ip.addr==192.168.1.1  or  tcp.port==443  or  http">
+      <button class="add-btn" onclick="addChip()">Add +</button>
+    </div>
+    <div style="font-size:11px;color:var(--color-text-tertiary);margin-bottom:10px">Type a filter expression, pick an operator, then click Add. Build up your combination piece by piece.</div>
+
+    <div class="sec-title">Your filter so far</div>
+    <div class="chip-row" id="chip-row"><span style="font-size:12px;color:var(--color-text-tertiary)">Nothing yet — add a filter above</span></div>
+
+    <div class="paren-btns">
+      <button class="bracket-btn" onclick="addRaw('(')">( add (</button>
+      <button class="bracket-btn" onclick="addRaw(')')">add ) )</button>
+      <button onclick="removeLastChip()">Remove last</button>
+      <button onclick="clearAll()">Clear all</button>
+    </div>
+
+    <div class="preview-box">
+      <div class="preview-label">Combined filter — click to copy</div>
+      <div class="preview-code" id="preview-code" onclick="copyText(this.innerText)">—</div>
+    </div>
+    <div class="copy-hint" id="copy-msg">Click the filter above to copy it to clipboard</div>
+  </div>
+
+  <div class="section">
+    <div class="sec-title">Quick-add common filters</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <span class="op-pill" onclick="quickAdd('ip.addr==192.168.1.1')">ip.addr==192.168.1.1</span>
+      <span class="op-pill" onclick="quickAdd('tcp')">tcp</span>
+      <span class="op-pill" onclick="quickAdd('udp')">udp</span>
+      <span class="op-pill" onclick="quickAdd('http')">http</span>
+      <span class="op-pill" onclick="quickAdd('dns')">dns</span>
+      <span class="op-pill" onclick="quickAdd('tls')">tls</span>
+      <span class="op-pill" onclick="quickAdd('tcp.port==443')">tcp.port==443</span>
+      <span class="op-pill" onclick="quickAdd('tcp.flags.syn==1')">tcp.flags.syn==1</span>
+      <span class="op-pill" onclick="quickAdd('tcp.analysis.retransmission')">retransmission</span>
+      <span class="op-pill" onclick="quickAdd('frame.len>1400')">frame.len&gt;1400</span>
+      <span class="op-pill" onclick="quickAdd('!arp')">!arp</span>
+      <span class="op-pill" onclick="quickAdd('icmp')">icmp</span>
+    </div>
+  </div>
+</div>
+
+<div id="tab-combos" class="tab-content">
+  <div class="section">
+    <div class="sec-title">Real-world combined filters — click any to copy</div>
+    <div class="combo-grid" id="combo-grid"></div>
+  </div>
+</div>
+
+<div id="tab-rules" class="tab-content">
+  <div class="section">
+    <div class="sec-title">Operator precedence — the most important rule</div>
+    <div style="background:var(--color-background-danger);border:0.5px solid var(--color-border-danger);border-radius:var(--border-radius-md);padding:12px 14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-danger);margin-bottom:6px">AND binds tighter than OR — always use parentheses when mixing them</div>
+      <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-danger);margin-bottom:4px">http || dns &amp;&amp; ip.src==10.0.0.1</div>
+      <div style="font-size:12px;color:var(--color-text-danger)">Wireshark reads this as: http || (dns &amp;&amp; ip.src==10.0.0.1) — not what you likely meant</div>
+    </div>
+    <div style="background:var(--color-background-success);border:0.5px solid var(--color-border-success);border-radius:var(--border-radius-md);padding:12px 14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-success);margin-bottom:6px">Correct — use parentheses to group the OR first</div>
+      <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-success)">(http || dns) &amp;&amp; ip.src==10.0.0.1</div>
+    </div>
+
+    <div class="sec-title">The != trap with ip.addr</div>
+    <div style="background:var(--color-background-danger);border:0.5px solid var(--color-border-danger);border-radius:var(--border-radius-md);padding:12px 14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-danger);margin-bottom:6px">Wrong — this does NOT exclude the IP</div>
+      <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-danger);margin-bottom:4px">ip.addr != 192.168.1.1</div>
+      <div style="font-size:12px;color:var(--color-text-danger)">ip.addr matches BOTH src and dst. A packet from 192.168.1.1 to 10.0.0.1 still passes because dst != 192.168.1.1 is true.</div>
+    </div>
+    <div style="background:var(--color-background-success);border:0.5px solid var(--color-border-success);border-radius:var(--border-radius-md);padding:12px 14px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-success);margin-bottom:6px">Correct — negate both src and dst explicitly</div>
+      <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-success)">!(ip.src==192.168.1.1 || ip.dst==192.168.1.1)</div>
+    </div>
+
+    <div class="sec-title">Other important rules</div>
+    <div style="display:grid;gap:8px">
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px">
+        <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px">Strings need double quotes</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-info);margin-bottom:2px">http.host contains "google"</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Single quotes work in some Wireshark versions but double quotes are always safe</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px">
+        <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px">Use in{} instead of chained OR for ports</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-danger);margin-bottom:2px">tcp.port==80 || tcp.port==443 || tcp.port==8080</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-success);margin-bottom:2px">tcp.port in {80 443 8080}</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">Cleaner and easier to read — note spaces not commas inside {}</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px">
+        <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px">Protocol name alone = any packet with that protocol</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-info);margin-bottom:2px">tcp</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">This is a shorthand boolean — equivalent to tcp.port exists. Combine it freely: tcp &amp;&amp; !http</div>
+      </div>
+      <div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px 14px">
+        <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px">Subnet filtering with CIDR</div>
+        <div style="font-family:var(--font-mono);font-size:12px;color:var(--color-text-info);margin-bottom:2px">ip.addr==192.168.1.0/24 &amp;&amp; tcp.port==443</div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">CIDR notation works directly in display filters — no need to list every IP</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const combos = [
+  {tag:"security",label:"Security",code:"tcp.flags.syn==1 && tcp.flags.ack==0 && !ip.dst==192.168.1.0/24",desc:"Outbound SYN-only packets to external IPs — detect C2 beaconing or port scanning from inside your network",why:"SYN with no ACK = fresh connection attempt; excluding internal subnet shows only external targets"},
+  {tag:"security",label:"Security",code:"(http || dns) && ip.src==192.168.1.100",desc:"All web and DNS traffic from a single suspicious host",why:"Isolates one endpoint's browsing + DNS activity for investigation"},
+  {tag:"security",label:"Security",code:"dns && dns.resp.ttl < 60 && dns.flags.response==1",desc:"DNS responses with very low TTL — fast-flux or malware C2 indicator",why:"Legitimate domains rarely use sub-60s TTL; malware uses it to rotate IPs fast"},
+  {tag:"security",label:"Security",code:"tcp.port in {21 23 25 110 143} && frame contains \"PASS\"",desc:"Cleartext password strings on common legacy protocol ports (FTP, Telnet, SMTP, POP3, IMAP)",why:"These protocols send credentials in plaintext — this combo catches live credential exposure"},
+  {tag:"security",label:"Security",code:"!(ip.addr==192.168.0.0/16) && !(ip.addr==10.0.0.0/8) && tcp.flags.syn==1",desc:"Inbound SYN packets from public IPs only — external connection attempts",why:"Strips all RFC1918 private IPs to show only internet-sourced connections hitting your network"},
+  {tag:"perf",label:"Performance",code:"tcp.analysis.retransmission || tcp.analysis.duplicate_ack || tcp.analysis.zero_window",desc:"All TCP problem indicators in one filter — retransmissions, dup ACKs, and zero windows",why:"These three together paint the full picture of a congested or broken TCP connection"},
+  {tag:"perf",label:"Performance",code:"tcp.time_delta > 0.3 && tcp.len > 0",desc:"Data segments with more than 300ms inter-packet gap — latency spikes in a stream",why:"Long gaps between data segments indicate server processing delay or network jitter"},
+  {tag:"perf",label:"Performance",code:"http.response.code >= 500 && ip.addr==10.0.0.50",desc:"Server errors (5xx) from a specific backend server",why:"Quickly isolates which backend is throwing errors without noise from other hosts"},
+  {tag:"perf",label:"Performance",code:"frame.len > 1400 && ip.flags.mf==1",desc:"Large fragmented packets — MTU mismatch or misconfigured path MTU",why:"Fragmentation causes performance degradation; this combo spots the culprit packets"},
+  {tag:"debug",label:"Debugging",code:"(tcp.flags.rst==1 || tcp.flags.fin==1) && ip.addr==10.0.0.1",desc:"All RST and FIN packets involving a host — full connection teardown picture",why:"RSTs are forced kills (firewall, crash), FINs are graceful — seeing both shows what's closing connections"},
+  {tag:"debug",label:"Debugging",code:"dns && !dns.flags.response==1 && frame.time_delta > 2",desc:"DNS queries with no response after 2 seconds — DNS timeout detection",why:"A query with no matching response = DNS failure; the time_delta catches the silent timeout"},
+  {tag:"debug",label:"Debugging",code:"tcp && !http && !tls && tcp.port==443",desc:"Port 443 traffic that is neither HTTP nor TLS — unexpected or tunnelled protocol",why:"Something using port 443 that isn't HTTPS is suspicious — could be a tunnel or misconfigured app"},
+  {tag:"debug",label:"Debugging",code:"icmp.type==3 && ip.dst==192.168.1.0/24",desc:"Destination unreachable errors landing inside your subnet",why:"These ICMP errors mean something is trying to reach a port or host that isn't responding"},
+  {tag:"network",label:"Network",code:"arp || (icmp && icmp.type==8)",desc:"ARP requests and ICMP pings only — network discovery and host reachability traffic",why:"This combo shows exactly the traffic a network scanner or ping sweep would generate"},
+  {tag:"network",label:"Network",code:"dhcp || (udp.port==67 || udp.port==68)",desc:"All DHCP traffic — discover, offer, request, acknowledge cycle",why:"Full DHCP conversation visibility; useful when a host can't get an IP address"},
+  {tag:"network",label:"Network",code:"(ip.src==10.0.0.1 && ip.dst==10.0.0.2) || (ip.src==10.0.0.2 && ip.dst==10.0.0.1)",desc:"Bidirectional traffic between exactly two hosts — full conversation",why:"Captures both directions of a specific host-to-host conversation explicitly"},
+];
+
+function buildCombos(){
+  const grid = document.getElementById('combo-grid');
+  const tagClass = {security:'tag-security',perf:'tag-perf',debug:'tag-debug',network:'tag-network'};
+  grid.innerHTML = combos.map(c=>`
+    <div class="combo-card" onclick="copyText('${c.code.replace(/'/g,"\\'")}',true)">
+      <span class="combo-tag ${tagClass[c.tag]}">${c.label}</span>
+      <div class="combo-code">${c.code}</div>
+      <div class="combo-desc">${c.desc}</div>
+      <div class="combo-why">${c.why}</div>
+    </div>
+  `).join('');
+}
+
+let chips = [];
+
+function renderChips(){
+  const row = document.getElementById('chip-row');
+  if(!chips.length){row.innerHTML='<span style="font-size:12px;color:var(--color-text-tertiary)">Nothing yet — add a filter above</span>';document.getElementById('preview-code').innerText='—';return;}
+  row.innerHTML = chips.map((c,i)=>{
+    const isOp = ['&&','||','!','(',')'].includes(c);
+    return `<span class="chip${isOp?' op-chip':''}">${c}<span class="remove-btn" onclick="removeChip(${i})" style="margin-left:4px">x</span></span>`;
+  }).join('');
+  document.getElementById('preview-code').innerText = chips.join(' ');
+}
+
+function addChip(){
+  const op = document.getElementById('b-op').value;
+  const f = document.getElementById('b-filter').value.trim();
+  if(op==='!' || op==='(' || op===')'){
+    chips.push(op);
+    if(f) chips.push(f);
+  } else {
+    if(!f){alert('Enter a filter expression first');return;}
+    if(chips.length) chips.push(op);
+    chips.push(f);
+  }
+  document.getElementById('b-filter').value='';
+  renderChips();
+}
+
+function quickAdd(f){
+  if(chips.length) chips.push('&&');
+  chips.push(f);
+  renderChips();
+}
+
+function addRaw(s){chips.push(s);renderChips();}
+function removeChip(i){chips.splice(i,1);renderChips();}
+function removeLastChip(){if(chips.length){chips.pop();renderChips();}}
+function clearAll(){chips=[];renderChips();}
+
+function copyText(t, isCard){
+  navigator.clipboard.writeText(t).catch(()=>{});
+  if(!isCard){document.getElementById('copy-msg').innerText='Copied!';}
+  setTimeout(()=>{if(!isCard)document.getElementById('copy-msg').innerText='Click the filter above to copy it to clipboard';},1500);
+}
+
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>{t.classList.toggle('active', ['operators','builder','combos','rules'][i]===id);});
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+buildCombos();
+</script>
